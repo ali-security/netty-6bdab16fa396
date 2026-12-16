@@ -131,6 +131,25 @@ public class HttpRequestEncoderTest {
         }
     }
 
+    private static final String SMUGGLING_URI = "/ HTTP/1.1\r\nHost: localhost\r\n\r\n" +
+            "GET /admin HTTP/1.1\r\nHost: localhost\r\n\r\n";
+
+    @Test
+    public void testConstructorMustNotAllowRequestSmuggling() {
+        try {
+            new DefaultHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, SMUGGLING_URI);
+            fail();
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+        try {
+            new DefaultFullHttpRequest(HttpVersion.HTTP_1_1, HttpMethod.GET, SMUGGLING_URI);
+            fail();
+        } catch (IllegalArgumentException expected) {
+            // expected
+        }
+    }
+
     @Test
     public void testEmptyReleasedBufferShouldNotWriteEmptyBufferToChannel() throws Exception {
         HttpRequestEncoder encoder = new HttpRequestEncoder();
