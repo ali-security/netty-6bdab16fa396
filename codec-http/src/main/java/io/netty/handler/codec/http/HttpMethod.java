@@ -120,9 +120,10 @@ public class HttpMethod implements Comparable<HttpMethod> {
      * <a href="https://en.wikipedia.org/wiki/Internet_Content_Adaptation_Protocol">ICAP</a>
      */
     public HttpMethod(String name) {
-        name = checkNotNull(name, "name").trim();
+        checkNotNull(name, "name");
+        // The name must be non-empty and contain only valid HTTP token characters.
         if (name.isEmpty()) {
-            throw new IllegalArgumentException("empty name");
+            throw new IllegalArgumentException("name cannot be empty");
         }
 
         for (int i = 0; i < name.length(); i ++) {
