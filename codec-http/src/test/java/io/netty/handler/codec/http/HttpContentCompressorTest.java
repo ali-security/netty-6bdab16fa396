@@ -32,6 +32,7 @@ import io.netty.channel.embedded.EmbeddedChannel;
 import io.netty.channel.local.LocalAddress;
 import io.netty.channel.local.LocalChannel;
 import io.netty.channel.local.LocalServerChannel;
+import io.netty.handler.codec.DecoderException;
 import io.netty.handler.codec.DecoderResult;
 import io.netty.handler.codec.EncoderException;
 import io.netty.handler.codec.compression.ZlibWrapper;
@@ -42,6 +43,7 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.LinkedBlockingQueue;
 import java.util.concurrent.TimeUnit;
 import org.junit.Test;
+import org.junit.function.ThrowingRunnable;
 
 import static io.netty.handler.codec.http.HttpHeadersTestUtils.of;
 import static org.hamcrest.CoreMatchers.instanceOf;
@@ -54,6 +56,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
@@ -695,6 +698,39 @@ public class HttpContentCompressorTest {
 
         assertThat(ch.readOutbound(), is(nullValue()));
         assertTrue(ch.finishAndReleaseAll());
+    }
+
+    @Test
+    public void testPipelinedRequestsAreBoundedByDefaultMaxPipelineDepth() {
+        final EmbeddedChannel ch = new EmbeddedChannel(new HttpContentCompressor());
+        for (int i = 0; i < HttpContentEncoder.DEFAULT_MAX_PIPELINE_DEPTH; i++) {
+            assertTrue(ch.writeInbound(newRequest()));
+        }
+
+        assertThrows(DecoderException.class, new ThrowingRunnable() {
+            @Override
+            public void run() throws Throwable {
+                ch.writeInbound(newRequest());
+            }
+        });
+
+        ch.finishAndReleaseAll();
+    }
+
+    @Test
+    public void testMaxPipelineDepthIsConfigurable() {
+        final EmbeddedChannel ch = new EmbeddedChannel(new HttpContentCompressor(6, 15, 8, 0, 2));
+        assertTrue(ch.writeInbound(newRequest()));
+        assertTrue(ch.writeInbound(newRequest()));
+
+        assertThrows(DecoderException.class, new ThrowingRunnable() {
+            @Override
+            public void run() throws Throwable {
+                ch.writeInbound(newRequest());
+            }
+        });
+
+        ch.finishAndReleaseAll();
     }
 
     private static FullHttpRequest newRequest() {

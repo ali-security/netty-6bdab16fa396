@@ -15,6 +15,7 @@
  */
 package io.netty.handler.codec.http.multipart;
 
+import io.netty.handler.codec.http.HttpConstants;
 import org.junit.Assert;
 import org.junit.Test;
 
@@ -25,5 +26,31 @@ public class MemoryFileUploadTest {
         MemoryFileUpload f1 =
                 new MemoryFileUpload("m1", "m1", "application/json", null, null, 100);
         Assert.assertEquals(f1, f1);
+    }
+
+    @Test
+    public void filenameCannotContainIllegalCharacters() {
+        byte[] illegalChars = {
+                0x00,
+                HttpConstants.CR,
+                HttpConstants.LF,
+                0x19,
+                HttpConstants.DEL,
+                HttpConstants.DOUBLE_QUOTE,
+                HttpConstants.BACKSLASH};
+        for (byte illegal : illegalChars) {
+            assertIllegalFilename(((char) illegal) + "f");
+            assertIllegalFilename("f" + ((char) illegal) + "f");
+            assertIllegalFilename("f" + ((char) illegal));
+        }
+    }
+
+    private static void assertIllegalFilename(String filename) {
+        try {
+            new MemoryFileUpload("f", filename, "plain/text", null, null, 0);
+            Assert.fail("Expected IllegalArgumentException for filename: " + filename);
+        } catch (IllegalArgumentException e) {
+            Assert.assertTrue(e.getMessage(), e.getMessage().contains("Illegal filename character"));
+        }
     }
 }
