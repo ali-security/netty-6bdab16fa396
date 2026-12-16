@@ -17,6 +17,8 @@ services:
       - ~/.m2:/root/.m2
       - ..:/code
     working_dir: /code
+    environment:
+      - TEST_FILTER
 
   build-leak:
     <<: *common
@@ -25,6 +27,57 @@ services:
   build:
     <<: *common
     command: /bin/bash -cl "./mvnw clean install -Dio.netty.testsuite.badHost=netty.io"
+
+  build-main:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl common,buffer,resolver,transport,codec,codec-http,transport-native-unix-common,transport-native-unix-common-tests,transport-native-epoll,transport-sctp,transport-udt,transport-rxtx,handler -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true install -pl common,buffer,resolver,transport,codec,codec-http,transport-native-unix-common,transport-native-unix-common-tests,transport-native-epoll,transport-sctp,transport-udt,transport-rxtx -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false} &&
+      cd testsuite-shading &&
+      ../mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true integration-test failsafe:verify
+    "'
+
+  build-handler-boringssl:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl handler -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true -Pboringssl install -pl handler -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
+
+  build-codecs:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl codec-dns,codec-haproxy,codec-http2,codec-memcache,codec-mqtt,codec-redis,codec-smtp,codec-socks,codec-stomp,codec-xml,resolver-dns,handler-proxy -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true install -pl codec-dns,codec-haproxy,codec-http2,codec-memcache,codec-mqtt,codec-redis,codec-smtp,codec-socks,codec-stomp,codec-xml,resolver-dns,handler-proxy -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
+
+  build-testsuite:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl testsuite -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true test -pl testsuite -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
+
+  build-testsuites-extra:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl testsuite-native,testsuite-http2,testsuite-autobahn,testsuite-osgi,transport-blockhound-tests -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true install -pl testsuite-native,testsuite-http2,testsuite-autobahn,testsuite-osgi,transport-blockhound-tests -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
+
+  build-codec-http:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl codec-http -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true install -pl codec-http -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
+
+  build-codec-http-leak:
+    <<: *common
+    command: '/bin/bash -cl "
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean install -pl codec-http -am -DskipTests=true &&
+      ./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true -Pleak install -pl codec-http -Dio.netty.testsuite.badHost=netty.io $${TEST_FILTER:+-Dtest=$$TEST_FILTER -Dsurefire.failIfNoSpecifiedTests=false -DfailIfNoTests=false}
+    "'
 
   deploy:
     <<: *common
@@ -38,7 +91,7 @@ services:
       - ~/.m2:/root/.m2
       - ~/local-staging:/root/local-staging
       - ..:/code
-    command: /bin/bash -cl "./mvnw clean package org.sonatype.plugins:nexus-staging-maven-plugin:deploy -DaltStagingDirectory=/root/local-staging -DskipRemoteStaging=true -DskipTests=true"
+    command: /bin/bash -cl "./mvnw -B -ntp -Dcheckstyle.skip=true -Danimal.sniffer.skip=true -DskipJapicmp=true -Dforbiddenapis.skip=true -Dxml.skip=true clean package deploy:deploy -DaltDeploymentRepository=local-staging::default::file:///root/local-staging -DskipTests=true"
 
   stage-release:
     <<: *common
